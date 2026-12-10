@@ -1,1 +1,10 @@
-rth
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>我的網站</title>
+    </head>
+    <body>
+        <h1>FGY</h1>
+    </body>
+</htm1>
