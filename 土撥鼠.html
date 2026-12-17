@@ -5,782 +5,188 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>[角色名稱] 大亂鬥</title>
   <style>
-    :root {
-      --bg-color: #2d5a27;
-      --panel-bg: #1e3f1a;
-      --hole-color: #1a110a;
-      --hole-rim: #4a3219;
-      --text-color: #ffffff;
-      --accent: #ffcc00;
-      --danger: #ff4d4d;
-    }
-
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      overflow-x: hidden;
+      margin: 0; min-height: 100vh; background: #2d5a27; color: #fff;
+      font-family: sans-serif; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 16px;
     }
-
     @keyframes shake {
-      0%, 100% { transform: translate(0, 0) rotate(0deg); }
-      10%, 30%, 50%, 70%, 90% { transform: translate(-6px, -4px) rotate(-1deg); }
-      20%, 40%, 60%, 80% { transform: translate(6px, 4px) rotate(1deg); }
+      0%, 100% { transform: translate(0, 0); }
+      20%, 60% { transform: translate(-6px, -4px); }
+      40%, 80% { transform: translate(6px, 4px); }
     }
-
-    .shaking {
-      animation: shake 1s cubic-bezier(.36,.07,.19,.97) both;
-      pointer-events: none;
-    }
-
+    .shaking { animation: shake 1s ease both; pointer-events: none; }
     #lock-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(255, 60, 0, 0.25);
-      z-index: 900;
-      display: none;
-      pointer-events: all;
+      position: fixed; inset: 0; background: rgba(255, 60, 0, 0.25);
+      z-index: 900; display: none; pointer-events: all;
     }
-
-    .header {
-      text-align: center;
-      margin-bottom: 14px;
+    .header { text-align: center; margin-bottom: 12px; }
+    h1 { margin: 0; font-size: 2rem; color: #ffcc00; text-shadow: 2px 2px 4px #000; }
+    .subtitle { margin: 6px 0 0; font-size: 0.95rem; color: #c8e6c9; }
+    .dashboard, .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+      background: #1e3f1a; padding: 12px 16px; border-radius: 12px;
+      margin-bottom: 14px; max-width: 560px; width: 100%; align-items: center;
     }
-
-    h1 {
-      margin: 0;
-      font-size: 2.2rem;
-      color: var(--accent);
-      text-shadow: 2px 3px 6px rgba(0,0,0,0.6);
-      letter-spacing: 2px;
-    }
-
-    .subtitle {
-      margin: 6px 0 0 0;
-      font-size: 0.95rem;
-      color: #c8e6c9;
-    }
-
-    .dashboard {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      justify-content: center;
-      background: var(--panel-bg);
-      padding: 12px 20px;
-      border-radius: 12px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-      margin-bottom: 14px;
-      max-width: 600px;
-      width: 100%;
-    }
-
-    .stat-box {
-      background: rgba(0, 0, 0, 0.25);
-      padding: 8px 16px;
-      border-radius: 8px;
-      text-align: center;
-      min-width: 95px;
-    }
-
-    .stat-label {
-      font-size: 0.8rem;
-      color: #a8d5a2;
-    }
-
-    .stat-value {
-      font-size: 1.4rem;
-      font-weight: bold;
-      color: var(--accent);
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 18px;
-      background: rgba(0, 0, 0, 0.2);
-      padding: 10px 16px;
-      border-radius: 10px;
-      max-width: 600px;
-      width: 100%;
-    }
-
+    .stat-box { background: rgba(0,0,0,0.25); padding: 8px 14px; border-radius: 8px; text-align: center; min-width: 90px; }
+    .stat-label { font-size: 0.8rem; color: #a8d5a2; }
+    .stat-value { font-size: 1.3rem; font-weight: bold; color: #ffcc00; }
     button {
-      padding: 9px 15px;
-      font-size: 0.95rem;
-      font-weight: bold;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
+      padding: 8px 14px; font-size: 0.95rem; font-weight: bold; border: none;
+      border-radius: 8px; cursor: pointer;
     }
-
-    button:active {
-      transform: scale(0.95);
-    }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    #start-btn {
-      background-color: var(--accent);
-      color: #222;
-    }
-
-    #stop-btn {
-      background-color: var(--danger);
-      color: white;
-    }
-
-    #mute-btn {
-      background-color: #4a7c44;
-      color: white;
-      min-width: 105px;
-    }
-
-    #custom-btn {
-      background-color: #3b82f6;
-      color: white;
-    }
-
-    .volume-control {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.9rem;
-    }
-
-    input[type="range"] {
-      cursor: pointer;
-      accent-color: var(--accent);
-      width: 80px;
-    }
-
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #start-btn { background: #ffcc00; color: #222; }
+    #stop-btn { background: #ff4d4d; color: #fff; }
+    #mute-btn { background: #4a7c44; color: #fff; }
+    #custom-btn { background: #3b82f6; color: #fff; }
     .grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      max-width: 480px;
-      width: 100%;
-      padding: 16px;
-      background: #386b31;
-      border-radius: 20px;
-      box-shadow: inset 0 0 15px rgba(0,0,0,0.4), 0 8px 20px rgba(0,0,0,0.3);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      max-width: 460px; width: 100%; padding: 16px; background: #386b31;
+      border-radius: 20px; box-shadow: inset 0 0 15px rgba(0,0,0,0.4);
     }
-
     .hole {
-      position: relative;
-      aspect-ratio: 1 / 1;
-      background: var(--hole-color);
-      border-radius: 50%;
-      border: 6px solid var(--hole-rim);
-      overflow: hidden;
-      cursor: crosshair;
-      box-shadow: inset 0 10px 15px rgba(0,0,0,0.8);
+      position: relative; aspect-ratio: 1 / 1; background: #1a110a;
+      border-radius: 50%; border: 6px solid #4a3219; overflow: hidden; cursor: crosshair;
     }
-
     .target {
-      position: absolute;
-      bottom: -100%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 82%;
-      height: 82%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 3.2rem;
-      transition: bottom 0.15s ease-out, transform 0.15s ease;
-      pointer-events: none;
+      position: absolute; bottom: -100%; left: 50%; transform: translateX(-50%);
+      width: 82%; height: 82%; display: flex; align-items: center; justify-content: center;
+      font-size: 3rem; transition: bottom 0.15s ease-out, transform 0.15s ease; pointer-events: none;
     }
-
-    .target img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 50%;
-      pointer-events: none;
-    }
-
-    .hole.up .target {
-      bottom: 8%;
-    }
-
-    .hole.hit .target {
-      transform: translateX(-50%) scale(0.85) rotate(12deg);
-      filter: brightness(1.3);
-    }
-
-    .hole.exploded .target {
-      transform: translateX(-50%) scale(1.4);
-    }
-
+    .target img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .hole.up .target { bottom: 8%; }
+    .hole.hit .target { transform: translateX(-50%) scale(0.85) rotate(12deg); }
+    .hole.exploded .target { transform: translateX(-50%) scale(1.4); }
     .floating-text {
-      position: absolute;
-      top: 15%;
-      left: 50%;
-      transform: translateX(-50%);
-      font-weight: bold;
-      font-size: 1.15rem;
-      pointer-events: none;
-      animation: floatUp 0.6s ease-out forwards;
-      text-shadow: 1px 1px 3px #000;
-      z-index: 10;
-      white-space: nowrap;
+      position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
+      font-weight: bold; font-size: 1.1rem; pointer-events: none;
+      text-shadow: 1px 1px 3px #000; z-index: 10; white-space: nowrap;
     }
-
-    @keyframes floatUp {
-      0% { opacity: 1; transform: translate(-50%, 0); }
-      100% { opacity: 0; transform: translate(-50%, -30px); }
-    }
-
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-      padding: 16px;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
     }
-
-    .modal-backdrop.show {
-      display: flex;
-    }
-
+    .modal-backdrop.show { display: flex; }
     .modal {
-      background: var(--panel-bg);
-      border: 3px solid var(--accent);
-      border-radius: 16px;
-      padding: 24px;
-      max-width: 420px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-      animation: popIn 0.25s ease-out;
-      max-height: 90vh;
-      overflow-y: auto;
+      background: #1e3f1a; border: 3px solid #ffcc00; border-radius: 16px;
+      padding: 22px; max-width: 400px; width: 100%; text-align: center;
     }
-
-    @keyframes popIn {
-      0% { transform: scale(0.8); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    .modal h2 {
-      margin-top: 0;
-      color: var(--accent);
-      font-size: 1.6rem;
-    }
-
-    .summary-list {
-      list-style: none;
-      margin: 18px 0;
-      text-align: left;
-      background: rgba(0, 0, 0, 0.25);
-      border-radius: 10px;
-      padding: 14px 20px;
-    }
-
-    .summary-list li {
-      display: flex;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
-      font-size: 1.05rem;
-    }
-
-    .summary-list li:last-child {
-      border-bottom: none;
-    }
-
-    .summary-list span.val {
-      font-weight: bold;
-      color: var(--accent);
-    }
-
-    .form-group {
-      text-align: left;
-      margin-bottom: 14px;
-      background: rgba(0, 0, 0, 0.25);
-      padding: 10px 14px;
-      border-radius: 8px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 0.9rem;
-      color: #a8d5a2;
-      margin-bottom: 6px;
-      font-weight: bold;
-    }
-
-    .form-group input[type="text"] {
-      width: 100%;
-      padding: 8px;
-      border-radius: 6px;
-      border: 1px solid #4a7c44;
-      background: #132910;
-      color: white;
-      font-size: 0.95rem;
-    }
-
-    .form-group input[type="file"] {
-      width: 100%;
-      font-size: 0.85rem;
-      color: #ddd;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .modal-actions button {
-      flex: 1;
-    }
-
-    #close-modal-btn, #save-custom-btn {
-      background: var(--accent);
-      color: #222;
-    }
-
-    #reset-custom-btn {
-      background: #666;
-      color: white;
-    }
+    .modal h2 { margin-top: 0; color: #ffcc00; }
+    .summary-list { list-style: none; padding: 12px 16px; margin: 14px 0; background: rgba(0,0,0,0.25); border-radius: 10px; }
+    .summary-list li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .summary-list li:last-child { border-bottom: none; }
+    .summary-list .val { font-weight: bold; color: #ffcc00; }
+    .form-group { text-align: left; margin-bottom: 12px; background: rgba(0,0,0,0.25); padding: 8px 12px; border-radius: 8px; }
+    .form-group label { display: block; font-size: 0.85rem; color: #a8d5a2; margin-bottom: 4px; font-weight: bold; }
+    .form-group input[type="text"] { width: 100%; padding: 6px; border-radius: 4px; border: 1px solid #4a7c44; background: #132910; color: #fff; }
+    .form-group input[type="file"] { width: 100%; font-size: 0.8rem; color: #ddd; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .modal-actions button { flex: 1; }
   </style>
 </head>
 <body>
-
   <div id="lock-overlay"></div>
-
-  <div id="game-wrapper" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+  <div id="game-wrapper" style="width:100%;display:flex;flex-direction:column;align-items:center;">
     <div class="header">
       <h1 id="game-title">[角色名稱] 大亂鬥</h1>
       <p class="subtitle" id="game-subtitle">看到就敲下去，千萬別按到炸彈！</p>
     </div>
-
     <div class="dashboard">
-      <div class="stat-box">
-        <div class="stat-label">目前分數</div>
-        <div class="stat-value" id="score">0</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">剩餘時間</div>
-        <div class="stat-value" id="time">30s</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">連擊數</div>
-        <div class="stat-value" id="combo">0</div>
-      </div>
+      <div class="stat-box"><div class="stat-label">目前分數</div><div class="stat-value" id="score">0</div></div>
+      <div class="stat-box"><div class="stat-label">剩餘時間</div><div class="stat-value" id="time">30s</div></div>
+      <div class="stat-box"><div class="stat-label">連擊數</div><div class="stat-value" id="combo">0</div></div>
     </div>
-
     <div class="controls">
       <button id="start-btn">開始挑戰</button>
       <button id="stop-btn" disabled>停止挑戰</button>
       <button id="mute-btn">🔊 音效開啟</button>
-      <div class="volume-control">
-        <label for="volume-slider">音量</label>
-        <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.6" />
-      </div>
+      <label style="font-size:0.9rem;">音量 <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.6" style="width:75px;" /></label>
       <button id="custom-btn">🖼️ 自訂角色與圖片</button>
     </div>
-
     <div class="grid" id="grid">
-      <div class="hole" data-index="0"><div class="target"></div></div>
-      <div class="hole" data-index="1"><div class="target"></div></div>
-      <div class="hole" data-index="2"><div class="target"></div></div>
-      <div class="hole" data-index="3"><div class="target"></div></div>
-      <div class="hole" data-index="4"><div class="target"></div></div>
-      <div class="hole" data-index="5"><div class="target"></div></div>
-      <div class="hole" data-index="6"><div class="target"></div></div>
-      <div class="hole" data-index="7"><div class="target"></div></div>
-      <div class="hole" data-index="8"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
+      <div class="hole"><div class="target"></div></div>
     </div>
   </div>
 
-  <!-- 遊戲結束結算視窗 -->
   <div class="modal-backdrop" id="result-modal">
     <div class="modal">
       <h2>🎉 挑戰結束！</h2>
       <ul class="summary-list">
         <li><span>最終總分</span><span class="val" id="final-score">0</span></li>
         <li><span>擊中次數</span><span class="val" id="final-hits">0 次</span></li>
-請謹慎使用程式碼。
-• 
-誤觸炸彈數0 次
-• 
-最高連擊數0 連擊
-再玩一次
+        <li><span>誤觸炸彈數</span><span class="val" id="final-bombs">0 次</span></li>
+        <li><span>最高連擊數</span><span class="val" id="final-max-combo">0 連擊</span></li>
+      </ul>
+      <button id="close-modal-btn" style="background:#ffcc00;color:#222;width:100%;">再玩一次</button>
+    </div>
+  </div>
 
-🎨 自訂角色與外觀
-遊戲主標題
-副標題說明
-一般頭像圖片（留空則用預設 🐹）
-黃金加分頭像（留空則用預設 👑🐹）
-炸彈圖片（留空則用預設 💣）
-恢復預設
-套用設定
+  <div class="modal-backdrop" id="custom-modal">
+    <div class="modal">
+      <h2>🎨 自訂角色與外觀</h2>
+      <div class="form-group"><label>遊戲主標題</label><input type="text" id="input-title" value="[角色名稱] 大亂鬥" /></div>
+      <div class="form-group"><label>副標題說明</label><input type="text" id="input-subtitle" value="看到就敲下去，千萬別按到炸彈！" /></div>
+      <div class="form-group"><label>一般頭像圖片（留空則用預設 🐹）</label><input type="file" id="file-normal" accept="image/*" /></div>
+      <div class="form-group"><label>黃金加分頭像（留空則用預設 👑🐹）</label><input type="file" id="file-golden" accept="image/*" /></div>
+      <div class="form-group"><label>炸彈圖片（留空則用預設 💣）</label><input type="file" id="file-bomb" accept="image/*" /></div>
+      <div class="modal-actions">
+        <button id="reset-custom-btn" style="background:#666;color:#fff;">恢復預設</button>
+        <button id="save-custom-btn" style="background:#ffcc00;color:#222;">套用設定</button>
+      </div>
+    </div>
+  </div>
 
+  <script>
+    const DEFAULT_TITLE = '[角色名稱] 大亂鬥';
+    const DEFAULT_SUBTITLE = '看到就敲下去，千萬別按到炸彈！';
+    const DEFAULT_ASSETS = { normalImg: '', goldenImg: '', bombImg: '' };
+    let customImages = { ...DEFAULT_ASSETS };
 
-const DEFAULT_TITLE = '[角色名稱] 大亂鬥';
-const DEFAULT_SUBTITLE = '看到就敲下去，千萬別按到炸彈！';
-const DEFAULT_ASSETS = {
-normalImg: '',
-goldenImg: '',
-bombImg: ''
-};
-let customImages = { ...DEFAULT_ASSETS };
-const GAME_DURATION = 30;
-let score = 0;
-let timeLeft = GAME_DURATION;
-let combo = 0;
-let maxCombo = 0;
-let molesHit = 0;
-let bombsHit = 0;
-let isPlaying = false;
-let isLocked = false;
-let gameTimer = null;
-let lastHoleIndex = -1;
-let isMuted = false;
-let masterVolume = 0.6;
-let audioCtx = null;
-const wrapper = document.getElementById('game-wrapper');
-const lockOverlay = document.getElementById('lock-overlay');
-const scoreEl = document.getElementById('score');
-const timeEl = document.getElementById('time');
-const comboEl = document.getElementById('combo');
-const startBtn = document.getElementById('start-btn');
-const stopBtn = document.getElementById('stop-btn');
-const muteBtn = document.getElementById('mute-btn');
-const volumeSlider = document.getElementById('volume-slider');
-const holes = document.querySelectorAll('.hole');
-const resultModal = document.getElementById('result-modal');
-const closeModalBtn = document.getElementById('close-modal-btn');
-const customBtn = document.getElementById('custom-btn');
-const customModal = document.getElementById('custom-modal');
-const saveCustomBtn = document.getElementById('save-custom-btn');
-const resetCustomBtn = document.getElementById('reset-custom-btn');
-function initAudio() {
-if (!audioCtx) {
-audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-}
-if (audioCtx.state === 'suspended') {
-audioCtx.resume();
-}
-}
-function playScreamSound() {
-if (isMuted || masterVolume <= 0) return;
-initAudio();
-const now = audioCtx.currentTime;
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = 'sawtooth';
-osc.frequency.setValueAtTime(520, now);
-osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
-osc.frequency.linearRampToValueAtTime(860, now + 0.25);
-osc.frequency.exponentialRampToValueAtTime(420, now + 0.38);
-gain.gain.setValueAtTime(0.01, now);
-gain.gain.linearRampToValueAtTime(masterVolume * 0.45, now + 0.04);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-osc.start(now);
-osc.stop(now + 0.4);
-}
-function playExplosionSound() {
-if (isMuted || masterVolume <= 0) return;
-initAudio();
-const now = audioCtx.currentTime;
-const duration = 0.35;
-const bufferSize = audioCtx.sampleRate * duration;
-const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-const data = buffer.getChannelData(0);
-for (let i = 0; i < bufferSize; i++) {
-data[i] = Math.random() * 2 - 1;
-}
-const noise = audioCtx.createBufferSource();
-noise.buffer = buffer;
-const filter = audioCtx.createBiquadFilter();
-filter.type = 'lowpass';
-filter.frequency.setValueAtTime(600, now);
-filter.frequency.exponentialRampToValueAtTime(80, now + duration);
-const gain = audioCtx.createGain();
-gain.gain.setValueAtTime(masterVolume * 0.8, now);
-gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
-noise.connect(filter);
-filter.connect(gain);
-gain.connect(audioCtx.destination);
-noise.start(now);
-noise.stop(now + duration);
-}
-function showFloatingText(hole, text, color) {
-const span = document.createElement('span');
-span.className = 'floating-text';
-span.textContent = text;
-span.style.color = color;
-hole.appendChild(span);
-setTimeout(() => span.remove(), 600);
-}
-function randomHole() {
-const idx = Math.floor(Math.random() * holes.length);
-if (idx === lastHoleIndex) return randomHole();
-lastHoleIndex = idx;
-return holes[idx];
-}
-function renderTargetContent(targetEl, type) {
-targetEl.innerHTML = '';
-let imgSrc = '';
-let fallbackEmoji = '🐹';
-if (type === 'bomb') {
-imgSrc = customImages.bombImg;
-fallbackEmoji = '💣';
-} else if (type === 'golden') {
-imgSrc = customImages.goldenImg;
-fallbackEmoji = '👑🐹';
-} else {
-imgSrc = customImages.normalImg;
-fallbackEmoji = '🐹';
-}
-if (imgSrc) {
-const img = document.createElement('img');
-img.src = imgSrc;
-img.alt = type;
-targetEl.appendChild(img);
-} else {
-targetEl.textContent = fallbackEmoji;
-}
-}
-function peep() {
-if (!isPlaying) return;
-const hole = randomHole();
-const target = hole.querySelector('.target');
-const rand = Math.random();
-let type = 'normal';
-let duration = Math.random() * 400 + 650;
-if (rand < 0.20) {
-type = 'bomb';
-duration = Math.random() * 350 + 750;
-} else if (rand < 0.45) {
-type = 'golden';
-duration = Math.random() * 250 + 420;
-} else {
-type = 'normal';
-}
-renderTargetContent(target, type);
-hole.dataset.type = type;
-hole.dataset.active = 'true';
-hole.classList.remove('hit', 'exploded');
-hole.classList.add('up');
-const hideTimeout = setTimeout(() => {
-if (hole.dataset.active === 'true') {
-hole.classList.remove('up');
-hole.dataset.active = 'false';
-if (type !== 'bomb' && isPlaying) {
-combo = 0;
-updateDashboard();
-}
-}
-if (isPlaying) peep();
-}, duration);
-hole.dataset.timeoutId = hideTimeout;
-}
-function triggerBombEffect(hole) {
-playExplosionSound();
-hole.classList.add('exploded');
-hole.querySelector('.target').textContent = '💥';
-isLocked = true;
-lockOverlay.style.display = 'block';
-wrapper.classList.add('shaking');
-setTimeout(() => {
-wrapper.classList.remove('shaking');
-lockOverlay.style.display = 'none';
-isLocked = false;
-hole.classList.remove('up', 'exploded');
-}, 1000);
-}
-holes.forEach(hole => {
-hole.addEventListener('pointerdown', () => {
-if (!isPlaying || isLocked) return;
-if (hole.dataset.active !== 'true') {
-if (combo > 0) {
-combo = 0;
-updateDashboard();
-showFloatingText(hole, '失誤!', '#ccc');
-}
-return;
-}
-const type = hole.dataset.type;
-hole.dataset.active = 'false';
-clearTimeout(Number(hole.dataset.timeoutId));
-if (type === 'bomb') {
-bombsHit++;
-combo = 0;
-score = Math.max(0, score - 30);
-updateDashboard();
-showFloatingText(hole, '-30', '#ff4d4d');
-triggerBombEffect(hole);
-setTimeout(() => {
-if (isPlaying) peep();
-}, 1050);
-} else {
-playScreamSound();
-molesHit++;
-combo = Math.min(40, combo + 1);
-if (combo > maxCombo) maxCombo = combo;
-const basePoints = type === 'golden' ? 30 : 10;
-const comboBonus = combo * 5;
-const totalGain = basePoints + comboBonus;
-score += totalGain;
-hole.classList.add('hit');
-updateDashboard();
-showFloatingText(hole, '+' + totalGain + ' (' + combo + '連擊)', '#ffcc00');
-setTimeout(() => {
-hole.classList.remove('up', 'hit');
-if (isPlaying) peep();
-}, 180);
-}
-});
-});
-function updateDashboard() {
-scoreEl.textContent = score;
-timeEl.textContent = timeLeft + 's';
-comboEl.textContent = combo;
-}
-function startGame() {
-initAudio();
-score = 0;
-timeLeft = GAME_DURATION;
-combo = 0;
-maxCombo = 0;
-molesHit = 0;
-bombsHit = 0;
-isPlaying = true;
-isLocked = false;
-resultModal.classList.remove('show');
-startBtn.disabled = true;
-stopBtn.disabled = false;
-customBtn.disabled = true;
-holes.forEach(h => {
-h.classList.remove('up', 'hit', 'exploded');
-h.dataset.active = 'false';
-});
-updateDashboard();
-peep();
-gameTimer = setInterval(() => {
-timeLeft--;
-updateDashboard();
-if (timeLeft <= 0) {
-endGame(true);
-}
-}, 1000);
-}
-function endGame(showSummary = true) {
-isPlaying = false;
-clearInterval(gameTimer);
-holes.forEach(h => {
-clearTimeout(Number(h.dataset.timeoutId));
-h.classList.remove('up', 'hit', 'exploded');
-h.dataset.active = 'false';
-});
-startBtn.disabled = false;
-stopBtn.disabled = true;
-customBtn.disabled = false;
-if (showSummary) {
-document.getElementById('final-score').textContent = score;
-document.getElementById('final-hits').textContent = molesHit + ' 次';
-document.getElementById('final-bombs').textContent = bombsHit + ' 次';
-document.getElementById('final-max-combo').textContent = maxCombo + ' 連擊';
-resultModal.classList.add('show');
-}
-}
-function readImageFile(inputEl, callback) {
-if (inputEl.files && inputEl.files[0]) {
-const reader = new FileReader();
-reader.onload = (e) => callback(e.target.result);
-reader.readAsDataURL(inputEl.files[0]);
-} else {
-callback(null);
-}
-}
-customBtn.addEventListener('click', () => {
-customModal.classList.add('show');
-});
-saveCustomBtn.addEventListener('click', () => {
-const newTitle = document.getElementById('input-title').value.trim();
-const newSubtitle = document.getElementById('input-subtitle').value.trim();
-if (newTitle) {
-document.getElementById('game-title').textContent = newTitle;
-document.title = newTitle;
-}
-document.getElementById('game-subtitle').textContent = newSubtitle;
-readImageFile(document.getElementById('file-normal'), (dataUrl) => {
-if (dataUrl) customImages.normalImg = dataUrl;
-});
-readImageFile(document.getElementById('file-golden'), (dataUrl) => {
-if (dataUrl) customImages.goldenImg = dataUrl;
-});
-readImageFile(document.getElementById('file-bomb'), (dataUrl) => {
-if (dataUrl) customImages.bombImg = dataUrl;
-});
-customModal.classList.remove('show');
-});
-resetCustomBtn.addEventListener('click', () => {
-document.getElementById('input-title').value = DEFAULT_TITLE;
-document.getElementById('input-subtitle').value = DEFAULT_SUBTITLE;
-document.getElementById('game-title').textContent = DEFAULT_TITLE;
-document.getElementById('game-subtitle').textContent = DEFAULT_SUBTITLE;
-document.title = DEFAULT_TITLE;
-document.getElementById('file-normal').value = '';
-document.getElementById('file-golden').value = '';
-document.getElementById('file-bomb').value = '';
-customImages = { ...DEFAULT_ASSETS };
-customModal.classList.remove('show');
-});
-startBtn.addEventListener('click', startGame);
-stopBtn.addEventListener('click', () => {
-endGame(false);
-timeLeft = GAME_DURATION;
-score = 0;
-combo = 0;
-updateDashboard();
-});
-closeModalBtn.addEventListener('click', () => {
-resultModal.classList.remove('show');
-startGame();
-});
-muteBtn.addEventListener('click', () => {
-isMuted = !isMuted;
-muteBtn.textContent = isMuted ? '🔇 已靜音' : '🔊 音效開啟';
-});
-volumeSlider.addEventListener('input', (e) => {
-masterVolume = parseFloat(e.target.value);
-if (masterVolume > 0 && isMuted) {
-isMuted = false;
-muteBtn.textContent = '🔊 音效開啟';
-}
-});
+    const GAME_DURATION = 30;
+    let score = 0, timeLeft = GAME_DURATION, combo = 0, maxCombo = 0, molesHit = 0, bombsHit = 0;
+    let isPlaying = false, isLocked = false, gameTimer = null, lastHoleIndex = -1;
+    let isMuted = false, masterVolume = 0.6, audioCtx = null;
 
+    const wrapper = document.getElementById('game-wrapper');
+    const lockOverlay = document.getElementById('lock-overlay');
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const comboEl = document.getElementById('combo');
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const volumeSlider = document.getElementById('volume-slider');
+    const holes = document.querySelectorAll('.hole');
+    const resultModal = document.getElementById('result-modal');
+    const customBtn = document.getElementById('custom-btn');
+    const customModal = document.getElementById('custom-modal');
 
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playScreamSound() {
+      if (isMuted || masterVolume <= 0) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+      osc.frequency.linearRampToValueAtTime(860, now + 0.25);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.38);
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(masterVolume * 0.45, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
