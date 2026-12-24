@@ -25,7 +25,7 @@
     }
     .screen.active { display: flex; }
 
-    /* ===== 模式 1：網站載入中（關閉瞬間變成功） ===== */
+    /* ===== 模式 1：網站載入中（準備關閉時變成功） ===== */
     #loading-screen {
       background-color: #f8fafc;
       color: #1e293b;
@@ -101,7 +101,7 @@
       width: 12%;
       background-color: #2563eb;
       border-radius: 999px;
-      transition: width 0.3s ease;
+      transition: width 0.25s ease;
     }
 
     .progress-text {
@@ -183,6 +183,10 @@
     // 4 秒後隱藏提示
     setTimeout(() => hint.classList.add("hidden"), 4000);
 
+    // 2 秒後才啟用滑鼠離開意圖偵測（避免一開網頁就誤觸）
+    let exitArmed = false;
+    setTimeout(() => { exitArmed = true; }, 2000);
+
     // 載入進度與狀態文字緩慢變化（最高停在 99%）
     const statuses = [
       "正在連線至伺服器...",
@@ -212,6 +216,7 @@
 
     // 切換成「載入成功」
     function showLoadedSuccess() {
+      if (isDone) return;
       isDone = true;
       clearInterval(progressTimer);
       clearInterval(codeTimer);
@@ -227,7 +232,14 @@
       progressBar.style.width = "100%";
     }
 
-    // 關閉分頁 / 視窗的瞬間觸發「載入成功」並暫停關閉
+    // 滑鼠移往分頁列 / 關閉鈕時（提前約 1 秒觸發）
+    document.addEventListener("mouseleave", (e) => {
+      if (exitArmed && !isDone && e.clientY <= 12) {
+        showLoadedSuccess();
+      }
+    });
+
+    // 備案：若使用者直接按 Ctrl+W / Cmd+W 關閉視窗，仍於關閉瞬間觸發
     window.addEventListener("beforeunload", (e) => {
       if (!isDone) {
         showLoadedSuccess();
@@ -284,6 +296,7 @@
         codeScreen.classList.remove("active");
         loadingTitle.textContent = "網站載入中，請稍候...";
         document.title = "載入中...";
+        document.body.style.cursor = "none";
         clearInterval(codeTimer);
         codeTimer = null;
       } else if (mode === "2") {
