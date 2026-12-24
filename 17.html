@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>系統更新中</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: none;
+      font-family: "Segoe UI", "Microsoft JhengHei", sans-serif;
+      user-select: none;
+    }
+
+    /* 模式容器 */
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+    }
+    .screen.active { display: flex; }
+
+    /* ===== 模式 1：Windows 更新 ===== */
+    #win-screen {
+      background-color: #0078d7;
+      color: #ffffff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .spinner {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      margin-bottom: 28px;
+    }
+    .spinner div {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transform: rotate(225deg);
+      animation: orbit 5.5s infinite;
+    }
+    .spinner div::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .spinner div:nth-child(2) { animation-delay: 0.24s; }
+    .spinner div:nth-child(3) { animation-delay: 0.48s; }
+    .spinner div:nth-child(4) { animation-delay: 0.72s; }
+    .spinner div:nth-child(5) { animation-delay: 0.96s; }
+
+    @keyframes orbit {
+      0%   { transform: rotate(225deg); opacity: 1; animation-timing-function: ease-out; }
+      7%   { transform: rotate(345deg); animation-timing-function: linear; }
+      30%  { transform: rotate(455deg); animation-timing-function: ease-in-out; }
+      39%  { transform: rotate(690deg); animation-timing-function: linear; }
+      70%  { transform: rotate(815deg); opacity: 1; animation-timing-function: ease-out; }
+      75%  { transform: rotate(945deg); animation-timing-function: ease-out; }
+      76%  { transform: rotate(945deg); opacity: 0; }
+      100% { transform: rotate(945deg); opacity: 0; }
+    }
+
+    .win-text {
+      font-size: 24px;
+      font-weight: 300;
+      line-height: 1.5;
+      letter-spacing: 0.5px;
+    }
+    .win-sub {
+      position: fixed;
+      bottom: 48px;
+      font-size: 16px;
+      font-weight: 300;
+      opacity: 0.9;
+    }
+
+    /* ===== 模式 2：程式碼瘋狂跑動 ===== */
+    #code-screen {
+      background-color: #0b0f0c;
+      color: #00ff66;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 14px;
+      line-height: 1.45;
+      padding: 16px;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      text-shadow: 0 0 6px rgba(0, 255, 102, 0.35);
+    }
+    #code-log {
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .dim { color: #2b9e56; }
+    .warn { color: #ffd166; }
+
+    /* ===== 操作提示（4 秒後自動淡出） ===== */
+    #hint {
+      position: fixed;
+      left: 16px;
+      bottom: 14px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      z-index: 999;
+      transition: opacity 0.8s ease;
+      pointer-events: none;
+    }
+    #hint.hidden { opacity: 0; }
+  </style>
+</head>
+<body>
+  <!-- Windows 更新畫面 -->
+  <div id="win-screen" class="screen active">
+    <div class="spinner">
+      <div></div><div></div><div></div><div></div><div></div>
+    </div>
+    <div class="win-text">
+      正在處理更新 <span id="percent">12</span>%<br />
+      請勿關閉您的電腦。這可能需要一段時間。
+    </div>
+    <div class="win-sub">您的電腦將重新啟動數次。</div>
+  </div>
+
+  <!-- 程式碼終端機畫面 -->
+  <div id="code-screen" class="screen">
+    <div id="code-log"></div>
+  </div>
+
+  <!-- 短暫操作提示 -->
+  <div id="hint">
+    按 <b>1</b>：Windows 更新 ｜ 按 <b>2</b>：程式碼跑動 ｜ 雙擊或按 <b>F</b>：全螢幕
+  </div>
+
+  <script>
+    const winScreen = document.getElementById("win-screen");
+    const codeScreen = document.getElementById("code-screen");
+    const percentEl = document.getElementById("percent");
+    const codeLog = document.getElementById("code-log");
+    const hint = document.getElementById("hint");
+
+    // 4 秒後隱藏提示
+    setTimeout(() => hint.classList.add("hidden"), 4000);
+
+    // Windows 百分比緩慢跳動（最高停在 99%）
+    let percent = 12;
+    setInterval(() => {
+      if (percent < 99 && Math.random() > 0.35) {
+        percent++;
+        percentEl.textContent = percent;
+      }
+    }, 6500);
+
+    // 產生隨機程式碼 / 系統日誌
+    const prefixes = [
+      "[INFO] compiling module",
+      "[OK] verified checksum for",
+      "[SYNC] syncing node buffer",
+      "[NET] packet handshake",
+      "[SYS] allocating thread pool",
+      "[BUILD] optimizing bundle",
+      "[WARN] retrying latency spike on",
+    ];
+    const targets = [
+      "kernel_core_x64.bin",
+      "auth_gateway_v2.ts",
+      "libssl-crypto.so",
+      "cluster_node_04",
+      "render_pipeline.wasm",
+      "cache_shard_19",
+      "telemetry_stream.sock",
+    ];
+
+    let codeTimer = null;
+    function appendCodeLine() {
+      const time = new Date().toISOString().split("T")[1].slice(0, 12);
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const t = targets[Math.floor(Math.random() * targets.length)];
+      const hex = Math.random().toString(16).slice(2, 10).toUpperCase();
+      const ms = Math.floor(Math.random() * 140 + 4);
+
+      const line = document.createElement("div");
+      if (p.startsWith("[WARN]")) line.className = "warn";
+      else if (Math.random() > 0.7) line.className = "dim";
+
+      line.textContent = `${time}  ${p} ${t} [0x${hex}] (${ms}ms)`;
+      codeLog.appendChild(line);
+
+      // 保持畫面最多 60 行，避免記憶體堆積
+      while (codeLog.children.length > 60) {
+        codeLog.removeChild(codeLog.firstChild);
+      }
+    }
+
+    function switchMode(mode) {
+      if (mode === "1") {
+        winScreen.classList.add("active");
+        codeScreen.classList.remove("active");
+        document.title = "系統更新中";
+        clearInterval(codeTimer);
+        codeTimer = null;
+      } else if (mode === "2") {
+        winScreen.classList.remove("active");
+        codeScreen.classList.add("active");
+        document.title = "Build Terminal — Running";
+        if (!codeTimer) {
+          codeTimer = setInterval(appendCodeLine, 80);
+        }
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "1") switchMode("1");
+      if (e.key === "2") switchMode("2");
+      if (e.key.toLowerCase() === "f") toggleFullscreen();
+    });
+
+    document.addEventListener("dblclick", toggleFullscreen);
+  </script>
+</body>
+</html>
