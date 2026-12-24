@@ -227,10 +227,11 @@
       progressBar.style.width = "100%";
     }
 
-    // 關閉分頁 / 視窗的瞬間觸發「載入成功」並暫停關閉
+    // 按下關閉分頁的 X 時：切換成載入成功並跳出確認視窗
     window.addEventListener("beforeunload", (e) => {
       if (!isDone) {
         showLoadedSuccess();
+        setTimeout(showLoadedSuccess, 0);
         e.preventDefault();
         e.returnValue = "";
       }
@@ -252,65 +253,4 @@
       "libssl-crypto.so",
       "cluster_node_04",
       "render_pipeline.wasm",
-      "cache_shard_19",
-      "telemetry_stream.sock",
-    ];
-
-    let codeTimer = null;
-    function appendCodeLine() {
-      const time = new Date().toISOString().split("T")[1].slice(0, 12);
-      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
-      const t = targets[Math.floor(Math.random() * targets.length)];
-      const hex = Math.random().toString(16).slice(2, 10).toUpperCase();
-      const ms = Math.floor(Math.random() * 140 + 4);
-
-      const line = document.createElement("div");
-      if (p.startsWith("[WARN]")) line.className = "warn";
-      else if (Math.random() > 0.7) line.className = "dim";
-
-      line.textContent = `${time}  ${p} ${t} [0x${hex}] (${ms}ms)`;
-      codeLog.appendChild(line);
-
-      while (codeLog.children.length > 60) {
-        codeLog.removeChild(codeLog.firstChild);
-      }
-    }
-
-    function switchMode(mode) {
-      if (mode === "1") {
-        isDone = false;
-        loadingScreen.classList.remove("done");
-        loadingScreen.classList.add("active");
-        codeScreen.classList.remove("active");
-        loadingTitle.textContent = "網站載入中，請稍候...";
-        document.title = "載入中...";
-        clearInterval(codeTimer);
-        codeTimer = null;
-      } else if (mode === "2") {
-        loadingScreen.classList.remove("active");
-        codeScreen.classList.add("active");
-        document.title = "Build Terminal — Running";
-        if (!codeTimer) {
-          codeTimer = setInterval(appendCodeLine, 80);
-        }
-      }
-    }
-
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.();
-      } else {
-        document.exitFullscreen?.();
-      }
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "1") switchMode("1");
-      if (e.key === "2") switchMode("2");
-      if (e.key.toLowerCase() === "f") toggleFullscreen();
-    });
-
-    document.addEventListener("dblclick", toggleFullscreen);
-  </script>
-</body>
-</html>
+      "cache_shard_1
