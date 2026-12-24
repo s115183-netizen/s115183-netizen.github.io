@@ -34,7 +34,84 @@
       justify-content: center;
       text-align: center;
       padding: 24px;
-      transition: background-color 0.2s ease;
+      transition: background-color 0.25s ease;
+      position: fixed;
+      inset: 0;
+    }
+
+    /* 載入成功後的米白色背景 */
+    #loading-screen.done {
+      background-color: #f5f0e6;
+    }
+
+    /* 背後鋪滿的白色「載入中」文字塊層 */
+    .bg-loading-blocks {
+      display: none;
+      position: fixed;
+      inset: 0;
+      padding: 20px;
+      overflow: hidden;
+      z-index: 1;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-auto-rows: min-content;
+      gap: 14px;
+      align-content: start;
+      pointer-events: none;
+    }
+
+    #loading-screen.done .bg-loading-blocks {
+      display: grid;
+    }
+
+    .loading-chip {
+      background-color: #ffffff;
+      color: #78716c;
+      border: 1px solid #e7e0d3;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(120, 113, 108, 0.08);
+      animation: chipPulse 1.8s ease-in-out infinite;
+    }
+
+    .loading-chip::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border: 2px solid #e7e0d3;
+      border-top-color: #a8a29e;
+      border-radius: 50%;
+      flex-shrink: 0;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes chipPulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+
+    /* 前景主內容卡片 */
+    .main-card {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+    }
+
+    #loading-screen.done .main-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      padding: 36px 40px;
+      border-radius: 18px;
+      border: 1px solid #e7e0d3;
+      box-shadow: 0 18px 40px rgba(87, 83, 78, 0.16);
     }
 
     .loader-ring {
@@ -150,14 +227,20 @@
 <body>
   <!-- 網站載入中畫面 -->
   <div id="loading-screen" class="screen active">
-    <div class="loader-ring"></div>
-    <div class="success-icon">✓</div>
-    <div class="loading-title" id="loading-title">網站載入中，請稍候...</div>
-    <div class="loading-status" id="status-text">正在連線至伺服器...</div>
-    <div class="progress-wrap">
-      <div class="progress-bar" id="progress-bar"></div>
+    <!-- 載入成功後顯現的米白色背景 + 白色載入中文字塊 -->
+    <div class="bg-loading-blocks" id="bg-loading-blocks"></div>
+
+    <!-- 中央主卡片 -->
+    <div class="main-card">
+      <div class="loader-ring"></div>
+      <div class="success-icon">✓</div>
+      <div class="loading-title" id="loading-title">網站載入中，請稍候...</div>
+      <div class="loading-status" id="status-text">正在連線至伺服器...</div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+      <div class="progress-text"><span id="percent">12</span>%</div>
     </div>
-    <div class="progress-text"><span id="percent">12</span>%</div>
   </div>
 
   <!-- 程式碼終端機畫面 -->
@@ -173,6 +256,7 @@
   <script>
     const loadingScreen = document.getElementById("loading-screen");
     const loadingTitle = document.getElementById("loading-title");
+    const bgLoadingBlocks = document.getElementById("bg-loading-blocks");
     const codeScreen = document.getElementById("code-screen");
     const percentEl = document.getElementById("percent");
     const progressBar = document.getElementById("progress-bar");
@@ -182,6 +266,34 @@
 
     // 4 秒後隱藏提示
     setTimeout(() => hint.classList.add("hidden"), 4000);
+
+    // 預先產生鋪滿整個螢幕的白色「載入中」文字塊
+    const chipTexts = [
+      "載入中...",
+      "正在載入內容...",
+      "讀取資料中...",
+      "請稍候...",
+      "同步中...",
+      "載入圖片中...",
+      "資源載入中...",
+      "處理中...",
+    ];
+    function populateLoadingBlocks() {
+      bgLoadingBlocks.innerHTML = "";
+      const cols = Math.ceil(window.innerWidth / 160);
+      const rows = Math.ceil(window.innerHeight / 54);
+      const total = Math.max(40, (cols + 1) * (rows + 1));
+
+      for (let i = 0; i < total; i++) {
+        const chip = document.createElement("div");
+        chip.className = "loading-chip";
+        chip.textContent = chipTexts[Math.floor(Math.random() * chipTexts.length)];
+        chip.style.animationDelay = `${(Math.random() * 1.8).toFixed(2)}s`;
+        bgLoadingBlocks.appendChild(chip);
+      }
+    }
+    populateLoadingBlocks();
+    window.addEventListener("resize", populateLoadingBlocks);
 
     // 載入進度與狀態文字緩慢變化（最高停在 99%）
     const statuses = [
@@ -210,7 +322,7 @@
       else statusText.textContent = statuses[5];
     }, 5500);
 
-    // 切換成「載入成功」
+    // 切換成「載入成功」+ 米白色背景與白色載入中文字塊
     function showLoadedSuccess() {
       isDone = true;
       clearInterval(progressTimer);
@@ -252,65 +364,4 @@
       "libssl-crypto.so",
       "cluster_node_04",
       "render_pipeline.wasm",
-      "cache_shard_19",
-      "telemetry_stream.sock",
-    ];
-
-    let codeTimer = null;
-    function appendCodeLine() {
-      const time = new Date().toISOString().split("T")[1].slice(0, 12);
-      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
-      const t = targets[Math.floor(Math.random() * targets.length)];
-      const hex = Math.random().toString(16).slice(2, 10).toUpperCase();
-      const ms = Math.floor(Math.random() * 140 + 4);
-
-      const line = document.createElement("div");
-      if (p.startsWith("[WARN]")) line.className = "warn";
-      else if (Math.random() > 0.7) line.className = "dim";
-
-      line.textContent = `${time}  ${p} ${t} [0x${hex}] (${ms}ms)`;
-      codeLog.appendChild(line);
-
-      while (codeLog.children.length > 60) {
-        codeLog.removeChild(codeLog.firstChild);
-      }
-    }
-
-    function switchMode(mode) {
-      if (mode === "1") {
-        isDone = false;
-        loadingScreen.classList.remove("done");
-        loadingScreen.classList.add("active");
-        codeScreen.classList.remove("active");
-        loadingTitle.textContent = "網站載入中，請稍候...";
-        document.title = "載入中...";
-        clearInterval(codeTimer);
-        codeTimer = null;
-      } else if (mode === "2") {
-        loadingScreen.classList.remove("active");
-        codeScreen.classList.add("active");
-        document.title = "Build Terminal — Running";
-        if (!codeTimer) {
-          codeTimer = setInterval(appendCodeLine, 80);
-        }
-      }
-    }
-
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.();
-      } else {
-        document.exitFullscreen?.();
-      }
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "1") switchMode("1");
-      if (e.key === "2") switchMode("2");
-      if (e.key.toLowerCase() === "f") toggleFullscreen();
-    });
-
-    document.addEventListener("dblclick", toggleFullscreen);
-  </script>
-</body>
-</html>
+      "cache_shard_
