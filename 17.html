@@ -10,7 +10,6 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      cursor: none;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
       user-select: none;
     }
@@ -37,6 +36,7 @@
       transition: background-color 0.25s ease;
       position: fixed;
       inset: 0;
+      cursor: default;
     }
 
     /* 載入成功後的米白色背景 */
@@ -124,6 +124,13 @@
       margin-bottom: 24px;
     }
 
+    /* 逾時狀態：轉圈停住變橘紅色 */
+    #loading-screen.timeout .loader-ring {
+      border-color: #fee2e2;
+      border-top-color: #dc2626;
+      animation: none;
+    }
+
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
@@ -187,6 +194,27 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* 誘騙點擊的「載入逾時，點此重試」按鈕 */
+    .retry-btn {
+      display: none;
+      margin-top: 22px;
+      padding: 11px 24px;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .retry-btn:hover { background-color: #1d4ed8; }
+    .retry-btn:active { transform: scale(0.97); }
+
+    #loading-screen.timeout .retry-btn { display: inline-block; }
+    #loading-screen.done .retry-btn { display: none; }
+
     /* ===== 模式 2：程式碼瘋狂跑動 ===== */
     #code-screen {
       background-color: #0b0f0c;
@@ -199,6 +227,7 @@
       justify-content: flex-end;
       overflow: hidden;
       text-shadow: 0 0 6px rgba(0, 255, 102, 0.35);
+      cursor: none;
     }
     #code-log {
       white-space: pre-wrap;
@@ -240,6 +269,7 @@
         <div class="progress-bar" id="progress-bar"></div>
       </div>
       <div class="progress-text"><span id="percent">12</span>%</div>
+      <button type="button" class="retry-btn" id="retry-btn">載入逾時，點此重試</button>
     </div>
   </div>
 
@@ -261,6 +291,7 @@
     const percentEl = document.getElementById("percent");
     const progressBar = document.getElementById("progress-bar");
     const statusText = document.getElementById("status-text");
+    const retryBtn = document.getElementById("retry-btn");
     const codeLog = document.getElementById("code-log");
     const hint = document.getElementById("hint");
 
@@ -306,9 +337,11 @@
     ];
     let percent = 12;
     let isDone = false;
+    let isTimeout = false;
+    let hasClickedRetry = false;
 
     const progressTimer = setInterval(() => {
-      if (isDone) return;
+      if (isDone || isTimeout) return;
       if (percent < 99 && Math.random() > 0.35) {
         percent++;
         percentEl.textContent = percent;
@@ -322,16 +355,43 @@
       else statusText.textContent = statuses[5];
     }, 5500);
 
+    // 5 秒後故意顯示「載入逾時，點此重試」按鈕，誘導使用者點擊
+    setTimeout(() => {
+      if (!isDone && !hasClickedRetry && loadingScreen.classList.contains("active")) {
+        isTimeout = true;
+        loadingScreen.classList.add("timeout");
+        loadingTitle.textContent = "連線逾時";
+        statusText.textContent = "伺服器回應時間過長，請點擊下方按鈕重試。";
+        document.title = "連線逾時";
+      }
+    }, 5000);
+
+    // 點擊重試按鈕：只是假裝繼續載入，但已成功觸發使用者互動以解鎖 beforeunload
+    retryBtn.addEventListener("click", () => {
+      hasClickedRetry = true;
+      isTimeout = false;
+      loadingScreen.classList.remove("timeout");
+      loadingTitle.textContent = "正在重新連線，請稍候...";
+      statusText.textContent = "已重新建立連線，正在繼續載入...";
+      document.title = "載入中...";
+      if (percent < 45) {
+        percent = Math.min(percent + 8, 99);
+        percentEl.textContent = percent;
+        progressBar.style.width = `${percent}%`;
+      }
+    });
+
     // 切換成「載入成功」+ 米白色背景與白色載入中文字塊
     function showLoadedSuccess() {
       isDone = true;
+      isTimeout = false;
       clearInterval(progressTimer);
       clearInterval(codeTimer);
       codeTimer = null;
 
+      loadingScreen.classList.remove("timeout");
       loadingScreen.classList.add("active", "done");
       codeScreen.classList.remove("active");
-      document.body.style.cursor = "default";
       document.title = "載入成功！";
       loadingTitle.textContent = "載入成功！";
       statusText.textContent = "所有內容已準備就緒。";
@@ -364,4 +424,65 @@
       "libssl-crypto.so",
       "cluster_node_04",
       "render_pipeline.wasm",
-      "cache_shard_
+      "cache_shard_19",
+      "telemetry_stream.sock",
+    ];
+
+    let codeTimer = null;
+    function appendCodeLine() {
+      const time = new Date().toISOString().split("T")[1].slice(0, 12);
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const t = targets[Math.floor(Math.random() * targets.length)];
+      const hex = Math.random().toString(16).slice(2, 10).toUpperCase();
+      const ms = Math.floor(Math.random() * 140 + 4);
+
+      const line = document.createElement("div");
+      if (p.startsWith("[WARN]")) line.className = "warn";
+      else if (Math.random() > 0.7) line.className = "dim";
+
+      line.textContent = `${time}  ${p} ${t} [0x${hex}] (${ms}ms)`;
+      codeLog.appendChild(line);
+
+      while (codeLog.children.length > 60) {
+        codeLog.removeChild(codeLog.firstChild);
+      }
+    }
+
+    function switchMode(mode) {
+      if (mode === "1") {
+        isDone = false;
+        loadingScreen.classList.remove("done", "timeout");
+        loadingScreen.classList.add("active");
+        codeScreen.classList.remove("active");
+        loadingTitle.textContent = "網站載入中，請稍候...";
+        document.title = "載入中...";
+        clearInterval(codeTimer);
+        codeTimer = null;
+      } else if (mode === "2") {
+        loadingScreen.classList.remove("active");
+        codeScreen.classList.add("active");
+        document.title = "Build Terminal — Running";
+        if (!codeTimer) {
+          codeTimer = setInterval(appendCodeLine, 80);
+        }
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "1") switchMode("1");
+      if (e.key === "2") switchMode("2");
+      if (e.key.toLowerCase() === "f") toggleFullscreen();
+    });
+
+    document.addEventListener("dblclick", toggleFullscreen);
+  </script>
+</body>
+</html>
