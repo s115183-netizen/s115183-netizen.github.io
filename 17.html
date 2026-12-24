@@ -227,11 +227,10 @@
       progressBar.style.width = "100%";
     }
 
-    // 按下關閉分頁的 X 時：切換成載入成功並跳出確認視窗
+    // 關閉分頁 / 視窗的瞬間觸發「載入成功」並暫停關閉
     window.addEventListener("beforeunload", (e) => {
       if (!isDone) {
         showLoadedSuccess();
-        setTimeout(showLoadedSuccess, 0);
         e.preventDefault();
         e.returnValue = "";
       }
@@ -283,7 +282,6 @@
         loadingScreen.classList.remove("done");
         loadingScreen.classList.add("active");
         codeScreen.classList.remove("active");
-        document.body.style.cursor = "none";
         loadingTitle.textContent = "網站載入中，請稍候...";
         document.title = "載入中...";
         clearInterval(codeTimer);
