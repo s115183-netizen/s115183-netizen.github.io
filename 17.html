@@ -25,7 +25,7 @@
     }
     .screen.active { display: flex; }
 
-    /* ===== 模式 1：網站載入中 ===== */
+    /* ===== 模式 1：網站載入中（關閉瞬間變成功） ===== */
     #loading-screen {
       background-color: #f8fafc;
       color: #1e293b;
@@ -34,6 +34,7 @@
       justify-content: center;
       text-align: center;
       padding: 24px;
+      transition: background-color 0.2s ease;
     }
 
     .loader-ring {
@@ -50,8 +51,29 @@
       to { transform: rotate(360deg); }
     }
 
+    /* 成功時的綠色勾勾 */
+    .success-icon {
+      display: none;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background-color: #16a34a;
+      color: #ffffff;
+      font-size: 36px;
+      font-weight: bold;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.25);
+    }
+
+    #loading-screen.done .loader-ring { display: none; }
+    #loading-screen.done .success-icon { display: flex; }
+    #loading-screen.done .progress-bar { background-color: #16a34a; }
+    #loading-screen.done .loading-title { color: #15803d; }
+
     .loading-title {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 600;
       letter-spacing: 0.5px;
       margin-bottom: 8px;
@@ -79,7 +101,7 @@
       width: 12%;
       background-color: #2563eb;
       border-radius: 999px;
-      transition: width 0.6s ease;
+      transition: width 0.3s ease;
     }
 
     .progress-text {
@@ -129,7 +151,8 @@
   <!-- 網站載入中畫面 -->
   <div id="loading-screen" class="screen active">
     <div class="loader-ring"></div>
-    <div class="loading-title">網站載入中，請稍候...</div>
+    <div class="success-icon">✓</div>
+    <div class="loading-title" id="loading-title">網站載入中，請稍候...</div>
     <div class="loading-status" id="status-text">正在連線至伺服器...</div>
     <div class="progress-wrap">
       <div class="progress-bar" id="progress-bar"></div>
@@ -149,6 +172,7 @@
 
   <script>
     const loadingScreen = document.getElementById("loading-screen");
+    const loadingTitle = document.getElementById("loading-title");
     const codeScreen = document.getElementById("code-screen");
     const percentEl = document.getElementById("percent");
     const progressBar = document.getElementById("progress-bar");
@@ -169,3 +193,124 @@
       "連線速度較慢，仍在嘗試載入...",
     ];
     let percent = 12;
+    let isDone = false;
+
+    const progressTimer = setInterval(() => {
+      if (isDone) return;
+      if (percent < 99 && Math.random() > 0.35) {
+        percent++;
+        percentEl.textContent = percent;
+        progressBar.style.width = `${percent}%`;
+      }
+      if (percent < 30) statusText.textContent = statuses[0];
+      else if (percent < 48) statusText.textContent = statuses[1];
+      else if (percent < 68) statusText.textContent = statuses[2];
+      else if (percent < 85) statusText.textContent = statuses[3];
+      else if (percent < 95) statusText.textContent = statuses[4];
+      else statusText.textContent = statuses[5];
+    }, 5500);
+
+    // 切換成「載入成功」
+    function showLoadedSuccess() {
+      isDone = true;
+      clearInterval(progressTimer);
+      clearInterval(codeTimer);
+      codeTimer = null;
+
+      loadingScreen.classList.add("active", "done");
+      codeScreen.classList.remove("active");
+      document.body.style.cursor = "default";
+      document.title = "載入成功！";
+      loadingTitle.textContent = "載入成功！";
+      statusText.textContent = "所有內容已準備就緒。";
+      percentEl.textContent = "100";
+      progressBar.style.width = "100%";
+    }
+
+    // 關閉分頁 / 視窗的瞬間觸發「載入成功」並暫停關閉
+    window.addEventListener("beforeunload", (e) => {
+      if (!isDone) {
+        showLoadedSuccess();
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    // 產生隨機程式碼 / 系統日誌
+    const prefixes = [
+      "[INFO] compiling module",
+      "[OK] verified checksum for",
+      "[SYNC] syncing node buffer",
+      "[NET] packet handshake",
+      "[SYS] allocating thread pool",
+      "[BUILD] optimizing bundle",
+      "[WARN] retrying latency spike on",
+    ];
+    const targets = [
+      "kernel_core_x64.bin",
+      "auth_gateway_v2.ts",
+      "libssl-crypto.so",
+      "cluster_node_04",
+      "render_pipeline.wasm",
+      "cache_shard_19",
+      "telemetry_stream.sock",
+    ];
+
+    let codeTimer = null;
+    function appendCodeLine() {
+      const time = new Date().toISOString().split("T")[1].slice(0, 12);
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const t = targets[Math.floor(Math.random() * targets.length)];
+      const hex = Math.random().toString(16).slice(2, 10).toUpperCase();
+      const ms = Math.floor(Math.random() * 140 + 4);
+
+      const line = document.createElement("div");
+      if (p.startsWith("[WARN]")) line.className = "warn";
+      else if (Math.random() > 0.7) line.className = "dim";
+
+      line.textContent = `${time}  ${p} ${t} [0x${hex}] (${ms}ms)`;
+      codeLog.appendChild(line);
+
+      while (codeLog.children.length > 60) {
+        codeLog.removeChild(codeLog.firstChild);
+      }
+    }
+
+    function switchMode(mode) {
+      if (mode === "1") {
+        isDone = false;
+        loadingScreen.classList.remove("done");
+        loadingScreen.classList.add("active");
+        codeScreen.classList.remove("active");
+        loadingTitle.textContent = "網站載入中，請稍候...";
+        document.title = "載入中...";
+        clearInterval(codeTimer);
+        codeTimer = null;
+      } else if (mode === "2") {
+        loadingScreen.classList.remove("active");
+        codeScreen.classList.add("active");
+        document.title = "Build Terminal — Running";
+        if (!codeTimer) {
+          codeTimer = setInterval(appendCodeLine, 80);
+        }
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "1") switchMode("1");
+      if (e.key === "2") switchMode("2");
+      if (e.key.toLowerCase() === "f") toggleFullscreen();
+    });
+
+    document.addEventListener("dblclick", toggleFullscreen);
+  </script>
+</body>
+</html>
